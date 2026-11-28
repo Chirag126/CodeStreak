@@ -219,13 +219,22 @@ export async function loadClaimCenter(profileId: string, onlyChallenge?: string)
   });
 
   // Wrapped SOL waiting in the user's own wSOL accounts (SOL payouts arrive wrapped).
-  const wrapped: WrappedSolView[] = [];
-  for (const w of wallets ?? []) {
-    const account = associatedTokenAddress(new PublicKey(w.address as string), WSOL_MINT_KEY);
-    const balance = await connection.getTokenAccountBalance(account).catch(() => null);
-    if (balance && BigInt(balance.value.amount) > 0n) wrapped.push({ wallet: w.address as string, account: account.toBase58(), amount: balance.value.amount });
-  }
+  const wrapped = await wrappedSolBalances(connection, (wallets ?? []).map((w) => w.address as string));
   return { rows, wrapped };
+}
+
+/**
+ * Wrapped SOL held in each wallet's wSOL account (SOL payouts arrive wrapped, and a SOL stake,
+ * sponsorship or Shield is paid from it first). Wallets with none are left out.
+ */
+export async function wrappedSolBalances(connection: Connection, addresses: string[]): Promise<WrappedSolView[]> {
+  const wrapped: WrappedSolView[] = [];
+  for (const address of addresses) {
+    const account = associatedTokenAddress(new PublicKey(address), WSOL_MINT_KEY);
+    const balance = await connection.getTokenAccountBalance(account).catch(() => null);
+    if (balance && BigInt(balance.value.amount) > 0n) wrapped.push({ wallet: address, account: account.toBase58(), amount: balance.value.amount });
+  }
+  return wrapped;
 }
 
 // ---------------------------------------------------------------- claim now (server-sent)
