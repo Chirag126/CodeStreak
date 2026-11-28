@@ -60,6 +60,27 @@ CodeStreak turns that into a game you play with friends, classmates or a team:
 
 **Working together.** In *shared repository* mode the creator picks up to five team repositories and every player's own pushes there count, so a team or a hackathon group can keep each other shipping on the same project. Profiles, leaderboards and embeddable streak widgets make progress public.
 
+## How it connects to the real world
+
+CodeStreak links what people already do online (writing code, solving problems, encouraging each other) to money and records that nobody can quietly change.
+
+**Interact**
+- **Real work counts as proof.** A day is earned by real pushes to GitHub or accepted solutions on LeetCode, the same places developers already work. Nobody self-reports.
+- **Everyone in a group sees the same live picture.** The group board updates as days are checked, deadline alerts arrive in each player's own time zone, and the voice briefing tells each player where they stand and what to do next.
+- **Shareable from anywhere.** A challenge link works as a normal web page, a Blink (a join or sponsor button inside Blink-aware wallets and sites) and an invite. Profiles, leaderboards and an embeddable streak widget show progress on a portfolio or a README.
+
+**Transact**
+- **Strangers can put money on the line without trusting each other.** Stakes go into an escrow the program controls, the rules are fixed on-chain at creation, and payouts can only go to the wallets that earned them, by the program's rules. There's no organiser who could keep the pot.
+- **Small amounts are practical.** Stakes start at 0.01 SOL or 1 USDC. Players approve one transaction and CodeStreak pays the network fee, so people new to crypto don't need to understand fees to take part.
+- **Every amount has a receipt.** Each join, sponsorship, Shield, reward and refund links to its transaction on Solana Explorer, so anyone can check where money came from and where it went.
+- **Results that last.** Survivors receive a non-transferable badge NFT in their own wallet. It can't be bought or faked, so it says something real about the person who holds it.
+
+**Collaborate**
+- **Accountability groups.** Friends, classmates or a bootcamp cohort create a private group with an invite link and keep each other coding daily. Everyone can see who's in, who's verified today and who needs a nudge.
+- **Teams and hackathons.** In shared-repository mode the creator picks the team's repositories; each member's own pushes there count, and nobody gets credit for someone else's commits.
+- **Communities and sponsors.** A company, a club or a DAO can sponsor a challenge through a link to reward the people who finish. That's a transparent way to fund learning, with every sponsorship visible on-chain.
+- **Fair when people disagree.** If a player thinks a day was judged wrongly, they open a dispute during the dispute window; it's reviewed before results are final, and the outcome is recorded.
+
 ## Setup
 
 **You need:** Node.js 22+, pnpm 10, a Supabase project, and (only to build or deploy the program) WSL Ubuntu with Rust, the Solana CLI, Anchor 1.1.2 and Docker. `bash scripts/wsl/doctor.sh` checks the WSL toolchain and says what's missing.
