@@ -1,5 +1,6 @@
 'use client';
 
+import { formatAmount, SOL_DECIMALS } from '@codestreak/shared';
 import type { Wallet, WalletAccount } from '@wallet-standard/base';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -38,7 +39,8 @@ export function JoinButton({
   isSol = false,
   needToLink = null,
   needRepo = null,
-  wrappedNote = null,
+  wrappedSol = [],
+  stakeLamports,
   terms,
 }: {
   challenge: string;
@@ -49,8 +51,10 @@ export function JoinButton({
   needToLink?: string | null;
   /** Individual repository mode: set until the viewer has chosen their repository (on this page). */
   needRepo?: string | null;
-  /** SOL challenge: how much of the stake the viewer's wrapped SOL (from earlier payouts) pays. */
-  wrappedNote?: string | null;
+  /** SOL challenge: wrapped SOL left in the viewer's wallets by earlier payouts (lamports). */
+  wrappedSol?: { wallet: string; amount: string }[];
+  /** The stake in base units (lamports for SOL). */
+  stakeLamports?: string;
   terms: StakeTerms;
 }) {
   const [agreed, setAgreed] = useState(false);
@@ -61,7 +65,9 @@ export function JoinButton({
   const wallets = useSolanaWallets().filter((w) => 'solana:signTransaction' in w.features);
   const { state, run } = useTxFlow();
   // One idempotency key per join attempt: retries reuse it, so the join can never happen twice.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // Changing how to pay (below) starts a new attempt, since it builds a different transaction.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [useWrapped, setUseWrapped] = useState(true);
 
   async function join(wallet: Wallet) {
     const result = await run(async ({ step }) => {
@@ -69,7 +75,7 @@ export function JoinButton({
       if (!linkedWallets.includes(account.address)) {
         throw new TxFlowError({ code: 'wallet.not_linked', title: 'Wrong wallet', message: 'Switch to your linked wallet (Dashboard → Wallet) and try again.' });
       }
-      const prepared = await prepareJoinAction({ challenge, wallet: account.address, idempotencyKey, rulesHash: terms.rulesHash });
+      const prepared = await prepareJoinAction({ challenge, wallet: account.address, idempotencyKey, rulesHash: terms.rulesHash, useWrapped });
       if (!prepared.ok) throw new TxFlowError({ code: prepared.code ?? 'relayer.refused', title: prepared.title ?? 'Could not prepare the join', message: prepared.error });
       if ('signature' in prepared) return prepared.signature; // this attempt already went through
 
@@ -126,10 +132,18 @@ export function JoinButton({
             I&apos;ve read these rules and I understand I lose my {buyInLabel} stake if I miss a day without a Shield.
           </span>
         </label>
-        {wrappedNote && (
-          <p role="note" className="rounded-md bg-muted/60 p-2 text-sm text-muted-foreground">
-            {wrappedNote}
-          </p>
+        {isSol && wrappedSol.length > 0 && stakeLamports && (
+          <WrappedSolChoice
+            wrapped={wrappedSol}
+            stake={BigInt(stakeLamports)}
+            multipleWallets={linkedWallets.length > 1}
+            checked={useWrapped}
+            disabled={busy || state.status === 'success'}
+            onChange={(v) => {
+              setUseWrapped(v);
+              setIdempotencyKey(crypto.randomUUID());
+            }}
+          />
         )}
         <p className="font-mono text-[11px] text-muted-foreground">Rules fingerprint (on-chain): {terms.rulesHash.slice(0, 16)}…</p>
       </section>
@@ -168,6 +182,54 @@ export function JoinButton({
           : 'No SOL needed: CodeStreak pays the network fees. Your wallet only approves the buy-in.'}
       </p>
       <TxStepper state={state} />
+    </div>
+  );
+}
+
+const sol = (lamports: bigint) => `${formatAmount(lamports, SOL_DECIMALS)} SOL`;
+
+/** "Use my wrapped SOL from previous challenges": what each choice takes from where. */
+function WrappedSolChoice({
+  wrapped,
+  stake,
+  multipleWallets,
+  checked,
+  disabled,
+  onChange,
+}: {
+  wrapped: { wallet: string; amount: string }[];
+  stake: bigint;
+  multipleWallets: boolean;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const lines = wrapped.map((w) => {
+    const have = BigInt(w.amount);
+    const used = have < stake ? have : stake;
+    const where = multipleWallets ? `Wallet ${w.wallet.slice(0, 4)}…${w.wallet.slice(-4)}: ` : '';
+    if (!checked) return `${where}the full ${sol(stake)} comes from your SOL; your ${sol(have)} wrapped SOL stays (unwrap it on the Payouts page).`;
+    return used >= stake
+      ? `${where}your ${sol(have)} wrapped SOL pays the whole ${sol(stake)} stake; no plain SOL leaves your wallet for it.`
+      : `${where}${sol(used)} from your wrapped SOL + ${sol(stake - used)} from your SOL.`;
+  });
+  return (
+    <div className="space-y-1.5 rounded-md bg-muted/60 p-3 text-sm">
+      <label className="flex items-start gap-2">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-[var(--color-cobalt-400)]"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span>Use my wrapped SOL from previous challenges</span>
+      </label>
+      {lines.map((l) => (
+        <p key={l} className="pl-6 text-muted-foreground">
+          {l}
+        </p>
+      ))}
     </div>
   );
 }

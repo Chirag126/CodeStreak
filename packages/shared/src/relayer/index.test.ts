@@ -193,6 +193,10 @@ describe('SOL wrap plan (insufficient balance handled before anything is signed)
     const { planSolWrap } = await import('./index.js');
     expect(planSolWrap({ buyIn: 100n, accountExists: true, wrappedBalance: 70n, accountRent: 20n, solBalance: 30n })).toMatchObject({ toWrap: 30n, required: 30n, enough: true });
     expect(planSolWrap({ buyIn: 100n, accountExists: true, wrappedBalance: 150n, accountRent: 20n, solBalance: 0n })).toMatchObject({ toWrap: 0n, enough: true, createAccount: false });
+    // Opting out: the whole stake is wrapped from plain SOL; earlier wrapped SOL stays where it is.
+    expect(planSolWrap({ buyIn: 50n, accountExists: true, wrappedBalance: 20n, accountRent: 20n, solBalance: 60n, useWrapped: false })).toMatchObject({ toWrap: 50n, required: 50n, enough: true, createAccount: false });
+    expect(planSolWrap({ buyIn: 50n, accountExists: true, wrappedBalance: 20n, accountRent: 20n, solBalance: 40n, useWrapped: false }).enough).toBe(false);
+    expect(planSolWrap({ buyIn: 50n, accountExists: true, wrappedBalance: 20n, accountRent: 20n, solBalance: 30n, useWrapped: true })).toMatchObject({ toWrap: 30n, enough: true });
   });
 });
 
