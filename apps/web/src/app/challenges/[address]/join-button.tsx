@@ -208,9 +208,9 @@ function WrappedSolChoice({
     const have = BigInt(w.amount);
     const used = have < stake ? have : stake;
     const where = multipleWallets ? `Wallet ${w.wallet.slice(0, 4)}…${w.wallet.slice(-4)}: ` : '';
-    if (!checked) return `${where}the full ${sol(stake)} comes from your SOL; your ${sol(have)} wrapped SOL stays (unwrap it on the Payouts page).`;
+    if (!checked) return `${where}${where ? 'the' : 'The'} full ${sol(stake)} comes from your SOL; your ${sol(have)} wrapped SOL stays (unwrap it on the Payouts page).`;
     return used >= stake
-      ? `${where}your ${sol(have)} wrapped SOL pays the whole ${sol(stake)} stake; no plain SOL leaves your wallet for it.`
+      ? `${where}${where ? 'your' : 'Your'} ${sol(have)} wrapped SOL pays the whole ${sol(stake)} stake; no plain SOL leaves your wallet for it.`
       : `${where}${sol(used)} from your wrapped SOL + ${sol(stake - used)} from your SOL.`;
   });
   return (

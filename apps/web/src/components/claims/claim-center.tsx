@@ -85,7 +85,7 @@ function TotalCard({ title, hint, amounts, highlight = false }: { title: string;
         <CardDescription>{title}</CardDescription>
         <CardTitle className="space-y-1 text-2xl tabular-nums">
           {tokens.length === 0 ? (
-            <span className="text-muted-foreground">0</span>
+            <span className="text-muted-foreground">0 SOL</span>
           ) : (
             tokens.map((t) => (
               <AnimatedNumber key={t} value={toNumber(amounts[t], t)} format={FORMAT[t]} className="block" />
@@ -167,6 +167,12 @@ export function ClaimRowCard({ row }: { row: ClaimRow }) {
           {row.state === 'paid' && row.paidTx && (
             <a className="underline underline-offset-4" href={explorerTxUrl(row.paidTx)} target="_blank" rel="noreferrer">
               View the payout on Explorer
+            </a>
+          )}
+          {row.state === 'paid' && !row.paidTx && row.account && (
+            // Paid before receipts were saved (e.g. an early cancelled demo): the account's history has it.
+            <a className="underline underline-offset-4" href={`https://explorer.solana.com/address/${row.account}?cluster=devnet`} target="_blank" rel="noreferrer">
+              Find the payout in this account&apos;s history on Explorer
             </a>
           )}
           {row.reason && <p className="text-muted-foreground">{row.reason}</p>}
