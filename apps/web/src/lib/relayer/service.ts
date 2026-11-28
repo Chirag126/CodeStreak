@@ -277,6 +277,8 @@ export async function prepareJoin(input: {
   idempotencyKey: string;
   /** The on-chain rules fingerprint (hex) of the rules the user read and accepted. */
   acknowledgedRulesHash: string;
+  /** SOL stakes: pay from wrapped SOL left by earlier payouts first (default true). */
+  useWrapped?: boolean;
 }): Promise<RelayResult<{ transaction: string } | { signature: string }>> {
   const blocked = await moderationBlock(input.profileId, 'challenges');
   if (blocked) return blocked;
@@ -366,19 +368,26 @@ export async function prepareJoin(input: {
   // SOL stake: wrap exactly what's missing in the same transaction, then close the wSOL account
   // again if we created it (its rent goes back to the user). The user pays only the stake.
   const existing = await connection.getAccountInfo(userToken);
+  const wrappedBalance = existing ? BigInt((await connection.getTokenAccountBalance(userToken)).value.amount) : 0n;
   const plan = planSolWrap({
     buyIn,
     accountExists: Boolean(existing),
-    wrappedBalance: existing ? BigInt((await connection.getTokenAccountBalance(userToken)).value.amount) : 0n,
+    wrappedBalance,
     accountRent: existing ? 0n : BigInt(await connection.getMinimumBalanceForRentExemption(165)),
     solBalance: BigInt(await connection.getBalance(user)),
+    useWrapped: input.useWrapped !== false,
   });
   if (!plan.enough) {
+    const fromWrapped = buyIn - plan.toWrap;
     return {
       ok: false,
       code: 'sol.insufficient',
       title: 'Not enough SOL',
-      error: `You need ${formatAmount(plan.required, SOL_DECIMALS)} SOL (the ${formatAmount(buyIn, SOL_DECIMALS)} SOL stake${plan.createAccount ? ' plus a small deposit you get back' : ''}). Get devnet SOL from faucet.solana.com and try again.`,
+      error:
+        `You need ${formatAmount(plan.required, SOL_DECIMALS)} SOL in your wallet (the ${formatAmount(buyIn, SOL_DECIMALS)} SOL stake` +
+        `${fromWrapped > 0n ? `, minus ${formatAmount(fromWrapped, SOL_DECIMALS)} SOL from your wrapped SOL` : ''}${plan.createAccount ? ', plus a small deposit you get back' : ''}).` +
+        `${input.useWrapped === false && wrappedBalance > 0n ? ` Tick "Use my wrapped SOL" to pay part of it with the ${formatAmount(wrappedBalance, SOL_DECIMALS)} SOL you already have wrapped.` : ''}` +
+        ' Get devnet SOL from faucet.solana.com and try again.',
     };
   }
   const instructions = [

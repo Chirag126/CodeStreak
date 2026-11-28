@@ -303,8 +303,17 @@ export interface SolWrapPlan {
 }
 
 /** What a SOL join must wrap, given the user's existing wSOL account and SOL balance. */
-export function planSolWrap(i: { buyIn: bigint; accountExists: boolean; wrappedBalance: bigint; accountRent: bigint; solBalance: bigint }): SolWrapPlan {
-  const toWrap = i.buyIn > i.wrappedBalance ? i.buyIn - i.wrappedBalance : 0n;
+export function planSolWrap(i: {
+  buyIn: bigint;
+  accountExists: boolean;
+  wrappedBalance: bigint;
+  accountRent: bigint;
+  solBalance: bigint;
+  /** Pay from wrapped SOL already in the account first (default). False: wrap the whole amount and leave it untouched. */
+  useWrapped?: boolean;
+}): SolWrapPlan {
+  const useWrapped = i.useWrapped !== false;
+  const toWrap = !useWrapped ? i.buyIn : i.buyIn > i.wrappedBalance ? i.buyIn - i.wrappedBalance : 0n;
   const required = toWrap + (i.accountExists ? 0n : i.accountRent);
   return { createAccount: !i.accountExists, toWrap, required, enough: i.solBalance >= required };
 }

@@ -15,7 +15,14 @@ async function linkedWallet(address: string): Promise<boolean> {
   return Boolean(data);
 }
 
-export async function prepareJoinAction(input: { challenge: string; wallet: string; idempotencyKey: string; rulesHash: string }): Promise<RelayResult<{ transaction: string } | { signature: string }>> {
+export async function prepareJoinAction(input: {
+  challenge: string;
+  wallet: string;
+  idempotencyKey: string;
+  rulesHash: string;
+  /** SOL stakes: pay from wrapped SOL left by earlier payouts first (default true). */
+  useWrapped?: boolean;
+}): Promise<RelayResult<{ transaction: string } | { signature: string }>> {
   const viewer = await getViewer();
   if (!viewer) return { ok: false, error: 'Sign in to join.' };
   if (!isSolanaAddress(input.challenge) || !isSolanaAddress(input.wallet) || !keySchema.safeParse(input.idempotencyKey).success) {
@@ -25,7 +32,14 @@ export async function prepareJoinAction(input: { challenge: string; wallet: stri
     return { ok: false, code: 'rules.not_accepted', title: 'Accept the rules first', error: 'Read the rules and tick "I understand" before staking.' };
   }
   if (!(await linkedWallet(input.wallet))) return { ok: false, error: 'Link this wallet first (Dashboard → Wallet).' };
-  return prepareJoin({ profileId: viewer.userId, wallet: input.wallet, challengeAddress: input.challenge, idempotencyKey: input.idempotencyKey, acknowledgedRulesHash: input.rulesHash });
+  return prepareJoin({
+    profileId: viewer.userId,
+    wallet: input.wallet,
+    challengeAddress: input.challenge,
+    idempotencyKey: input.idempotencyKey,
+    acknowledgedRulesHash: input.rulesHash,
+    useWrapped: input.useWrapped !== false,
+  });
 }
 
 export async function submitJoinAction(input: { idempotencyKey: string; signedTransaction: string }): Promise<RelayResult<{ signature: string }>> {
