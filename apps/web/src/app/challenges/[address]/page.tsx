@@ -32,6 +32,7 @@ import { cachedRead, throttled } from '@/lib/chain/read-cache';
 import { listGroupInvites } from '@/lib/groups/invites';
 import { RepoChoiceCard } from '@/components/github/repo-choice-card';
 import { forksAllowed, loadRepoStatus, repoModeName } from '@/lib/github/repo-choice';
+import { wrappedSolBalances } from '@/lib/claims/service';
 import { JoinButton } from './join-button';
 
 /** The tab and link-preview title is the challenge's own (only if this viewer may see it: RLS hides private groups). */
@@ -189,6 +190,25 @@ export default async function ChallengePage({ params }: { params: Promise<{ addr
   const githubLines = [...githubOptionLines(((row?.rules ?? {}) as Rules).github), ...leetcodeOptionLines(((row?.rules ?? {}) as Rules).leetcode)];
   const shieldsOn = account.maxShieldsPerParticipant > 0;
   const viewerJoined = Boolean(viewer && (standings ?? []).some((m) => m.public_id === viewer.publicId));
+
+  // SOL challenge, viewer can still join: say up front when wrapped SOL from earlier payouts pays
+  // (part of) the stake, so it doesn't look like a refund went missing.
+  let wrappedNote: string | null = null;
+  if (isSol && viewer && !viewerJoined && phase === 'joining' && linkedWallets.length) {
+    const held = await wrappedSolBalances(connection, linkedWallets).catch(() => []);
+    wrappedNote =
+      held
+        .map((w) => {
+          const stake = BigInt(account.buyIn.toString());
+          const used = BigInt(w.amount) < stake ? BigInt(w.amount) : stake;
+          const where = linkedWallets.length > 1 ? ` in wallet ${w.wallet.slice(0, 4)}…${w.wallet.slice(-4)}` : '';
+          return used >= stake
+            ? `You have ${fmt(BigInt(w.amount))} of wrapped SOL from earlier payouts${where}: it pays this whole stake, so no plain SOL leaves your wallet for it.`
+            : `${fmt(used)} of this stake comes from your wrapped SOL from earlier payouts${where}; the other ${fmt(stake - used)} is wrapped from your SOL.`;
+        })
+        .join(' ') || null;
+  }
+
   const isCreator = Boolean(viewer && row && row.creator_id === viewer.userId);
   const invites = isCreator && row?.visibility === 'private' ? await listGroupInvites(viewer!.userId, row.id as string) : null;
   const short = Math.max(0, account.minParticipants - account.participantCount);
@@ -288,6 +308,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ addr
               buyInLabel={buyIn}
               isSol={isSol}
               needToLink={needToLink}
+              wrappedNote={wrappedNote}
               needRepo={!needToLink && individualRepos && repoStatus && !repoStatus.current ? 'Choose your verification repository below before joining.' : null}
               terms={{ rulesHash: onChainRulesHash, verified: rulesVerified, items: stakeTerms }}
             />

@@ -38,6 +38,7 @@ export function JoinButton({
   isSol = false,
   needToLink = null,
   needRepo = null,
+  wrappedNote = null,
   terms,
 }: {
   challenge: string;
@@ -48,6 +49,8 @@ export function JoinButton({
   needToLink?: string | null;
   /** Individual repository mode: set until the viewer has chosen their repository (on this page). */
   needRepo?: string | null;
+  /** SOL challenge: how much of the stake the viewer's wrapped SOL (from earlier payouts) pays. */
+  wrappedNote?: string | null;
   terms: StakeTerms;
 }) {
   const [agreed, setAgreed] = useState(false);
@@ -123,6 +126,11 @@ export function JoinButton({
             I&apos;ve read these rules and I understand I lose my {buyInLabel} stake if I miss a day without a Shield.
           </span>
         </label>
+        {wrappedNote && (
+          <p role="note" className="rounded-md bg-muted/60 p-2 text-sm text-muted-foreground">
+            {wrappedNote}
+          </p>
+        )}
         <p className="font-mono text-[11px] text-muted-foreground">Rules fingerprint (on-chain): {terms.rulesHash.slice(0, 16)}…</p>
       </section>
       {needToLink ? (

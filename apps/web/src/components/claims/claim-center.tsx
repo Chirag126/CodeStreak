@@ -195,7 +195,8 @@ function UnwrapCard({ wrapped }: { wrapped: WrappedSolView[] }) {
         <CardTitle className="text-base">Unwrap SOL</CardTitle>
         <CardDescription>
           SOL payouts arrive as Wrapped SOL (a token). Unwrapping turns it into plain SOL in the same wallet, and returns the small deposit the token
-          account held. You approve once; CodeStreak pays the fee.
+          account held. You approve once; CodeStreak pays the fee. If you keep it wrapped, your next SOL stake, sponsorship or Shield is paid from
+          it first, and only the rest from your plain SOL.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
