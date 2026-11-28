@@ -1875,3 +1875,10 @@ Challenges created before this keep their meaning: a document with `repos` reads
 Tests: `github-fetch.test.ts` (individual mode: counted, other repo, transferred, fork, deleted/hidden → failed, outage → indeterminate, none chosen, older documents, choice in force per day), `challenge-form.test.ts` (modes in the rules document), `supabase/tests/99s_repo_choices_test.sql` (timing, replacement, lock, join deadline, shared mode, private group, bad names, grants and RLS).
 
 **Choose whether wrapped SOL pays the stake.** Joining a SOL challenge while holding wrapped SOL from earlier payouts now shows "Use my wrapped SOL from previous challenges" (ticked by default, as before): ticked, the stake comes from the wrapped SOL first and only the rest is wrapped from plain SOL (e.g. 0.05 stake, 0.02 wrapped → 0.03 from the wallet); unticked, the whole stake is wrapped from plain SOL and the earlier wrapped SOL stays for unwrapping. The screen shows the exact split. Only the amount wrapped in the join transaction changes (`planSolWrap({ useWrapped })`); the program and the relayer's checks are the same. Blink joins keep the default.
+
+**Fixes from the 29 Nov UI review video.**
+- Favicon: `app/icon.svg` + `app/favicon.ico` (the CodeStreak mark); the browser's `/favicon.ico` 404 is gone.
+- Dashboard companion card on phones: the title/description keeps at least 12rem and the buttons wrap below it (it was squeezed to one word per line at 400px).
+- Join screen, wrapped SOL unticked: the line now starts with a capital letter.
+- Payouts totals: an empty total reads "0 SOL", not a bare "0".
+- Payouts paid before receipts were saved (early cancelled demos paid by the close script, one sponsorship refund) had no Explorer link; they now link to the participant / sponsor-receipt account, whose history holds the payout.

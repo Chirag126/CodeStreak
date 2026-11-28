@@ -72,6 +72,8 @@ export interface ClaimRow {
   amount: string;
   lines: ClaimLineView[];
   paidTx: string | null;
+  /** The on-chain account the payout was claimed from (participant or sponsor receipt); its history has the payout. */
+  account: string | null;
   /** Unix seconds: when the challenge can settle (dispute window end), for "not settled yet". */
   settlesAt: number | null;
 }
@@ -187,6 +189,7 @@ export async function loadClaimCenter(profileId: string, onlyChallenge?: string)
       amount: (part.claimed ? breakdown.total : owed?.amount ?? 0n).toString(),
       lines: view(breakdown.lines),
       paidTx: txOf(ch.onchain_address, m.wallet_address as string, false) ?? null,
+      account: participantKeys[i]!.toBase58(),
       settlesAt: c.state === 'open' ? disputeEndTs(challengeTimes(account)) : null,
     });
   });
@@ -214,6 +217,7 @@ export async function loadClaimCenter(profileId: string, onlyChallenge?: string)
       amount: (refunds || r.refunded ? amount : 0n).toString(),
       lines: [{ label: 'Your sponsorship', amount: amount.toString(), negative: !refunds && !r.refunded, note: refunds || r.refunded ? 'returned to you' : undefined }],
       paidTx: txOf(s.ch.onchain_address, s.wallet, true) ?? null,
+      account: sponsorReceiptPda(new PublicKey(s.ch.onchain_address), new PublicKey(s.wallet)).toBase58(),
       settlesAt: c.state === 'open' ? disputeEndTs(challengeTimes(account)) : null,
     });
   });

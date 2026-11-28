@@ -94,11 +94,11 @@ export function VoiceBriefing({ className }: { className?: string }) {
         <span className={cn('grid size-10 shrink-0 place-items-center rounded-full ring-1 transition-colors', speaking || loading ? 'bg-primary/15 text-primary ring-primary/40' : 'bg-muted text-muted-foreground ring-border')} aria-hidden>
           {speaking || loading ? <Waveform active /> : <Mic className="size-4" />}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-48 flex-1">
           <p className="text-sm font-medium">Your coding companion</p>
           <p className="text-xs text-muted-foreground">{loading ? 'Putting your update together…' : 'Hear what’s happening, how much time is left and what to do next.'}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2">
           <Button
             variant="ghost"
             size="icon"
