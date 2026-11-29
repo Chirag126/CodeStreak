@@ -171,4 +171,4 @@ Every pull request runs the TypeScript checks and tests, the database migrations
 
 ## License
 
-MIT OR Apache-2.0 (the program crate); see `programs/codestreak/Cargo.toml`.
+MIT; see [LICENSE](LICENSE). The on-chain program crate is also offered under Apache-2.0 (`MIT OR Apache-2.0` in `programs/codestreak/Cargo.toml`).
