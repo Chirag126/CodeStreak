@@ -47,6 +47,57 @@ CodeStreak turns that into a game you play with friends, classmates or a team:
 | Wrapped SOL | `So11111111111111111111111111111111111111112` |
 | Live app | https://codestreak-k0uv.onrender.com |
 
+## Original code with substantial Solana SDK integration
+
+All of the Solana code below was written for CodeStreak. It uses the official Solana libraries throughout, in Rust on-chain and in TypeScript in the web app, the relayer and the worker.
+
+**On-chain program (Rust: `anchor-lang` 1.1.2, `anchor-spl`, `solana-security-txt`)** — about 2,200 lines across 15 instructions.
+
+| What | File | Solana libraries used |
+|---|---|---|
+| Challenge creation: pool PDA, program-owned token vault, on-chain rules fingerprint | [`initialize_pool.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/initialize_pool.rs) | Anchor accounts and PDAs, `anchor_spl::token_interface` |
+| Joining with SOL or USDC, private-group entry gate | [`join_pool.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/join_pool.rs), [`set_entry_gate.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/set_entry_gate.rs) | `anchor_spl::token_interface` CPIs (`transfer_checked`), works with SPL Token and Token-2022 |
+| Day results recorded on-chain by the verifier | [`record_verification.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/record_verification.rs) | Anchor constraints, events |
+| Settlement and pull-based payouts from the vault | [`settle_challenge.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/settle_challenge.rs), [`claims.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/claims.rs) | PDA-signed token CPIs |
+| Sponsorships and Streak Shields | [`sponsor_pool.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/sponsor_pool.rs), [`activate_shield.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/activate_shield.rs) | SPL Token CPIs, receipt PDAs |
+| Soulbound badges | [`mint_badge.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/mint_badge.rs), [`seal_badge.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/instructions/seal_badge.rs) | Token-2022 with the NonTransferable and on-mint metadata extensions |
+| Embedded security contact | [`lib.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/src/lib.rs) | `solana-security-txt` |
+
+**Program tests (Rust: `litesvm`, `litesvm-token`, `solana-transaction`, `solana-message`, `solana-keypair`)** — [`programs/codestreak/tests`](https://github.com/Chirag126/CodeStreak/tree/main/programs/codestreak/tests) run every instruction in a local SVM. They cover settlement, Shields, entry gates, badges, security.txt, and a 50-player batching test that settles in 37 transactions instead of 281 ([`batching.rs`](https://github.com/Chirag126/CodeStreak/blob/main/programs/codestreak/tests/batching.rs)).
+
+**TypeScript client and infrastructure (`@solana/web3.js`, `@anchor-lang/core`, Wallet Standard)**
+
+| What | File | Solana libraries used |
+|---|---|---|
+| Typed Anchor client from the program's IDL, PDA derivation, error decoding | [`packages/shared/src/program`](https://github.com/Chirag126/CodeStreak/tree/main/packages/shared/src/program) | `@anchor-lang/core` `Program`, `PublicKey.findProgramAddressSync` |
+| Fast sending: simulated compute limits, priority fees from `getRecentPrioritizationFees`, resend until confirmed or expired | [`fast.ts`](https://github.com/Chirag126/CodeStreak/blob/main/packages/shared/src/relayer/fast.ts) | `ComputeBudgetProgram`, `Connection`, blockhash expiry |
+| Batching into versioned (v0) transactions with an address lookup table | [`batch.ts`](https://github.com/Chirag126/CodeStreak/blob/main/packages/shared/src/relayer/batch.ts), [`apps/worker/src/verify/chain.ts`](https://github.com/Chirag126/CodeStreak/blob/main/apps/worker/src/verify/chain.ts) | `TransactionMessage`, `VersionedTransaction`, `AddressLookupTableProgram` |
+| Gasless relayer: policy checks, fee payer co-signing, wrapping SOL inside the join transaction | [`relayer/index.ts`](https://github.com/Chirag126/CodeStreak/blob/main/packages/shared/src/relayer/index.ts), [`apps/web/src/lib/relayer/service.ts`](https://github.com/Chirag126/CodeStreak/blob/main/apps/web/src/lib/relayer/service.ts) | `SystemProgram`, SPL Token instructions built by hand, partial signing |
+| Wallet sign-in and linking by signed message | [`packages/shared/src/wallet`](https://github.com/Chirag126/CodeStreak/tree/main/packages/shared/src/wallet), [`use-wallets.ts`](https://github.com/Chirag126/CodeStreak/blob/main/apps/web/src/components/wallet/use-wallets.ts) | Wallet Standard `solana:signMessage`, `solana:signTransaction`, ed25519 verification |
+| Blinks (Solana Actions) for joining and sponsoring | [`apps/web/src/app/api/actions`](https://github.com/Chirag126/CodeStreak/tree/main/apps/web/src/app/api/actions) | Actions spec, server-built transactions |
+| Reading claims, payouts and wrapped SOL from the chain | [`apps/web/src/lib/claims/service.ts`](https://github.com/Chirag126/CodeStreak/blob/main/apps/web/src/lib/claims/service.ts) | Anchor `account.fetchMultiple`, `getTokenAccountBalance` |
+
+## Why suitable for the Bridge Accelerator Program
+
+**The problem lasts, and so does the use.** Developers want to code consistently all year, not just during one event: students preparing for interviews, bootcamp cohorts, open-source contributors, hackathon teams. A challenge runs for days or weeks and people start the next one, so use repeats naturally instead of spiking once.
+
+**It already works end to end.** CodeStreak runs live on devnet: creating and joining challenges, daily GitHub and LeetCode checks, disputes, batched settlement, payouts, badges, Blinks, an admin Control Center and voice briefings. It is a working product, not a mock-up, so accelerator time goes into growth and hardening rather than rebuilding.
+
+**Built to be maintained.**
+- *Verifiable on-chain code:* the program is a reproducible build whose deployed hash is checked against the source by a public GitHub Action ([docs/verify.md](docs/verify.md)), with its IDL and security contact on-chain and a [SECURITY.md](SECURITY.md) policy.
+- *Safety by design:* the program holds the money and pays only by its own rules, the backend can never withdraw escrow funds, user private keys are never stored, and an outage can never turn into a missed day.
+- *Tests and CI on every change:* LiteSVM program tests, unit tests for the shared library, worker and web app, and database tests for row-level security and constraints. Every pull request also runs typecheck, lint, a secret scan and a Cargo.lock check.
+- *Clear structure:* one monorepo with a shared TypeScript package used by the web app and the worker, migrations as versioned SQL, and step-by-step deployment and operations docs (`render.md`, `docs/`).
+- *Low running cost:* Solana's fees make 0.01 SOL stakes practical, and the stack runs on Supabase and Render free/low tiers. Voice and scraping have budgets and kill switches in the admin settings.
+- *Operable:* a Control Center for users, challenges, disputes and moderation, plus an append-only, hash-chained audit log.
+
+**Clear path forward.** Plans the program would help with:
+- An independent security audit and a mainnet launch.
+- More proof sources beyond GitHub and LeetCode, such as GitLab and other coding platforms.
+- Team and community features for bootcamps, companies and DAOs that sponsor challenges for their members.
+- A mobile-friendly PWA with push reminders.
+- A sustainable model, such as an optional small platform fee or paid sponsored challenges, designed so the escrow rules stay transparent on-chain.
+
 ## How real people use it
 
 1. **Sign in** with an email code or a Solana wallet (Phantom, MetaMask's Solana account and other Wallet Standard wallets). Link GitHub and/or LeetCode in settings, and link a wallet by signing a message.
